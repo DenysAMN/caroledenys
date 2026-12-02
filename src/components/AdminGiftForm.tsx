@@ -96,10 +96,7 @@ export default function AdminGiftForm({ gift }: { gift?: Gift }) {
           )}
 
           {type === "LIVRE" && (
-            <label className="field">
-              <span>Contribuição mínima (R$)</span>
-              <input name="min_reais" inputMode="decimal" defaultValue={centsForInput(gift?.min_cents ?? 2000)} placeholder="20,00" required />
-            </label>
+            <p className="admin-form-note admin-span-2">Valor mínimo fixo: R$ 10. O convidado escolhe qualquer valor a partir daí.</p>
           )}
         </div>
       </section>

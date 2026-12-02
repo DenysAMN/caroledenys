@@ -37,7 +37,7 @@ Especificação completa: **`ESPECIFICACAO.md`** (leia antes de codar qualquer c
 - `COTAS` — presente caro dividido em N cotas, pago por PIX
 - `LIVRE` — valor aberto, pago por PIX
 
-**PIX:** chave estática, confirmação **manual** pelo painel (convidado envia comprovante).
+**PIX:** chave estática, confirmação **manual** pelo painel. O convidado pode enviar comprovante, mas não é obrigatório: o admin também confirma o PIX que viu no extrato, sem comprovante (decisão do Denys, 01/12/2026).
 Preparado para migrar pra PSP com webhook depois.
 
 ---
@@ -48,7 +48,10 @@ Preparado para migrar pra PSP com webhook depois.
 2. **Reserva de cota/link SEMPRE via função atômica no Postgres.** Nunca `SELECT` → checar → `UPDATE` no app.
 3. **`guests` e `claims` nunca são lidos pelo navegador.** Só Server Action com `service_role`. Essa key nunca sai do servidor.
 4. **RLS ligado em toda tabela, desde a migração.**
-5. **Confirmação de pagamento é UMA função:** `confirmarPagamento(claimId)`. Hoje: botão do admin. Amanhã: webhook. Não espalhe.
+5. **Confirmação de pagamento tem DOIS caminhos, e só esses dois:**
+   - `confirmarPagamento(claimId)` → RPC `confirm_payment`: fila de comprovantes (EM_ANALISE → PAGO). É o caminho que o webhook do PSP vai usar no futuro.
+   - `manageReservation(id, "CONFIRM_PIX", motivo)` → RPC `admin_manage_reservation`: o admin confirma o PIX visto no extrato, sem comprovante (AGUARDANDO_PAGAMENTO, EM_ANALISE ou EXPIRADO → PAGO; COTAS expiradas só se ainda couberem). Grava motivo e histórico em `admin_activity`. Pedido do Denys em 01/12/2026: "confirmar o PIX das pessoas eu mesmo, sem a pessoa ter que colocar comprovante".
+   Não crie um terceiro caminho até PAGO. Mudança em um dos dois exige conferir o outro.
 6. **Mobile-first.** A maioria abre no navegador do WhatsApp, no 4G.
 7. **Nenhum telefone de convidado pode vazar** em API pública, no mural, em lugar nenhum.
 8. **Sem escrita pública anônima.** Mural só mostra o que foi aprovado no painel.
@@ -68,6 +71,23 @@ npx supabase db push # aplica migrações
 ---
 
 ## Estado atual
+
+**Atualização de 01/12/2026 — PIX confirmado pelo painel e valor livre a partir
+de R$ 10:** botão “Confirmar PIX recebido” para COTAS/LIVRE em aguardando
+pagamento, em análise ou expirado, sem exigir comprovante do convidado. Motivo
+obrigatório, já preenchido com “PIX conferido no extrato”; grava em
+`admin_activity`. Pedido expirado de COTAS só volta se as cotas ainda couberem
+(senão `COTAS_INDISPONIVEIS`). `/admin` ganhou a seção “Aguardando PIX, sem
+comprovante” com valor, nome e o botão. Valor livre: mínimo fixo
+`MIN_LIVRE_CENTS = 1000` (`src/lib/livre-amount.ts`); o formulário não pede mais
+mínimo. Migração `20261201000000_admin_confirm_pix.sql` (aditiva): recria
+`admin_manage_reservation` com `CONFIRM_PIX`, cria `admin_confirm_pix_ready` e
+muda `gifts.min_cents` LIVRE para 1000. **Aplicar no Supabase antes do deploy**;
+sem ela o botão não aparece e o painel mostra o aviso. Nota: `confirm_payment`
+(fila com comprovante) segue igual; CONFIRM_PIX é um segundo caminho, só do
+admin. Validação: 219 testes (migração em PGlite), lint e build. Migração não
+aplicada em produção; telas não abertas em sessão autenticada. Branch local
+`claude/pix-manual-valor-livre`, sem push.
 
 **Atualização de 08/11/2026 — Lua de mel no painel:** nova página
 `/admin/lua-de-mel` (“Lua de mel” no menu), só para admin (`requireAdmin`).

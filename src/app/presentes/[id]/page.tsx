@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getGift } from "@/lib/gifts";
 import { formatBRL, formatBRLShort } from "@/lib/format";
+import { MIN_LIVRE_CENTS } from "@/lib/livre-amount";
 import GiftThumb from "@/components/GiftThumb";
 import LinkReserveButton from "@/components/LinkReserveButton";
 import CotasReserveSection from "@/components/CotasReserveSection";
@@ -124,7 +125,7 @@ export default async function GiftDetail({
             <LivreReserveSection
               giftId={gift.id}
               giftTitle={gift.title}
-              minCents={gift.min_cents ?? 2000}
+              minCents={MIN_LIVRE_CENTS}
             />
           )}
         </div>

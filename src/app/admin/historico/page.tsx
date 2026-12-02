@@ -6,7 +6,7 @@ import { isUuid } from "@/lib/guest-area-rules";
 import { createAdminClient } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
-const labels: Record<string, string> = { CANCEL: "Reserva cancelada", RECEIVE: "Recebimento confirmado", REOPEN: "Recebimento desfeito", EDIT_CLAIM_MESSAGE: "Recado de presente editado", EDIT_RSVP_MESSAGE: "Recado histórico editado" };
+const labels: Record<string, string> = { CANCEL: "Reserva cancelada", RECEIVE: "Recebimento confirmado", REOPEN: "Recebimento desfeito", CONFIRM_PIX: "PIX confirmado sem comprovante",EDIT_CLAIM_MESSAGE: "Recado de presente editado", EDIT_RSVP_MESSAGE: "Recado histórico editado" };
 const dates = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export default async function AdminHistoryPage({ searchParams }: { searchParams: Promise<{ entity?: string }> }) {

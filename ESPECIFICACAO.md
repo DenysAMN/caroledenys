@@ -77,7 +77,7 @@ create table gifts (
   shares_taken  int not null default 0,  -- contador autoritativo
 
   -- LIVRE
-  min_cents     int default 2000,        -- valor mínimo (R$ 20)
+  min_cents     int default 1000,        -- valor mínimo fixo (R$ 10) desde 01/12/2026
 
   created_at    timestamptz not null default now(),
 
@@ -287,7 +287,7 @@ Abra o mesmo presente em **dois celulares** e clique em reservar no mesmo instan
   ┌─ LIVRE ────────────────┐  │
   │ Campo de valor          │  │
   │ Sugestões: 50/100/200   │  │
-  │ (mín. R$ 20)            │  │
+  │ (mín. R$ 10)            │  │
   │  → cria claim direto    │  │
   └───────────┬─────────────┘  │
               └───────┬────────┘

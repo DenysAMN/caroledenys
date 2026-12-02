@@ -12,6 +12,7 @@ import {
   normalizeMessage,
   normalizePhone,
 } from "@/lib/reservas";
+import { isLivreAmountValid } from "@/lib/livre-amount";
 
 // Fluxo LIVRE: sem escassez, sem lock — só cria o claim direto.
 // shares = null (não devolve cota na expiração); sem expires_at (não expira).
@@ -55,16 +56,16 @@ export async function reservarLivre(input: {
 
   const admin = createAdminClient();
 
-  // valida o valor contra o mínimo do presente (fonte da verdade: o banco)
+  // Valor livre: mínimo fixo de R$ 10 (MIN_LIVRE_CENTS), igual para todo presente LIVRE.
   const { data: gift } = await admin
     .from("gifts")
-    .select("type, status, min_cents")
+    .select("type, status")
     .eq("id", input.giftId)
     .maybeSingle();
   if (!gift || gift.type !== "LIVRE" || gift.status !== "DISPONIVEL") {
     return { ok: false, error: "PRESENTE_INDISPONIVEL" };
   }
-  if (amount < (gift.min_cents ?? 2000)) return { ok: false, error: "VALOR_INVALIDO" };
+  if (!isLivreAmountValid(amount)) return { ok: false, error: "VALOR_INVALIDO" };
 
   const guest = await acharOuCriarConvidado(
     admin,
