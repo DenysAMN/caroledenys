@@ -61,3 +61,10 @@ export async function getGiftReservations(giftId: string) {
       name: guest?.name ?? "Nome não informado", phone: guest?.phone ?? null };
   });
 }
+
+// Reordenar arrastando só aparece depois da migração 20261202000000_gift_reorder.sql.
+export async function adminGiftReorderReady() {
+  await requireAdmin();
+  const { data, error } = await createAdminClient().rpc("admin_gift_reorder_ready");
+  return !error && data === true;
+}

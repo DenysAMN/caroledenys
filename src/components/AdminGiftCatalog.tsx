@@ -2,11 +2,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import AdminGiftOrderBoard from "@/components/AdminGiftOrderBoard";
 import { formatBRLShort } from "@/lib/format";
 import { MIN_LIVRE_CENTS } from "@/lib/livre-amount";
 import { ADMIN_GIFT_FILTERS, adminGiftMatches, adminGiftReceived, filterAdminCatalog, giftAvailable, type AdminCatalogGift, type AdminGiftFilter } from "@/lib/gift-filters";
 
-export default function AdminGiftCatalog({ gifts }: { gifts: AdminCatalogGift[] }) {
+// reorderReady: o banco já tem a migração de reordenar (admin_gift_reorder_ready).
+export default function AdminGiftCatalog({ gifts, reorderReady = false }: { gifts: AdminCatalogGift[]; reorderReady?: boolean }) {
+  const [ordering,setOrdering] = useState(false);
   const [filter,setFilter] = useState<AdminGiftFilter>("ALL");
   const [q,setQ] = useState("");
   const [type,setType] = useState("ALL");
@@ -14,7 +17,10 @@ export default function AdminGiftCatalog({ gifts }: { gifts: AdminCatalogGift[] 
   const categories = [...new Set(gifts.map(gift => gift.category ?? "Sem categoria"))].sort((a,b) => a.localeCompare(b,"pt-BR"));
   const rows = filterAdminCatalog(gifts,filter,q,type,category);
   const reset = () => { setFilter("ALL");setQ("");setType("ALL");setCategory("ALL"); };
+  // Ordenar usa sempre a lista completa, sem filtro: nada escondido pelo filtro sai do lugar.
+  if (ordering) return <AdminGiftOrderBoard gifts={gifts} onClose={() => setOrdering(false)} />;
   return <>
+    {reorderReady && gifts.length > 1 && <div className="admin-order-open"><button type="button" className="btn btn-ghost" onClick={() => setOrdering(true)}>Ordenar presentes</button><span>Arraste para escolher a ordem no site.</span></div>}
     <section className="admin-catalog-toolbar" aria-label="Filtrar presentes">
       <div className="admin-catalog-chips" role="group" aria-label="Situação dos presentes">{ADMIN_GIFT_FILTERS.map(([value,label]) => <button type="button" key={value} className={`admin-catalog-chip${filter === value ? " is-active" : ""}`} aria-pressed={filter === value} onClick={()=>setFilter(value)}>{label}<span>{gifts.filter(gift=>adminGiftMatches(gift,value)).length}</span></button>)}</div>
       <label className="admin-catalog-search"><span>Buscar presente ou quem reservou</span><input type="search" value={q} onChange={event=>setQ(event.target.value)} placeholder="Digite um nome…" maxLength={200} /></label>

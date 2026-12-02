@@ -17,7 +17,6 @@ export type GiftWrite = {
   type: GiftType;
   status: GiftStatus;
   category: string | null;
-  sort_order: number;
   external_url: string | null;
   price_cents: number | null;
   total_cents: number | null;
@@ -76,7 +75,6 @@ export function parseGiftForm(formData: FormData): GiftFormResult {
   const title = text(formData, "title").replace(/\s+/g, " ");
   const type = text(formData, "type") as GiftType;
   const status = text(formData, "status") as GiftStatus;
-  const sortOrder = Number(text(formData, "sort_order") || "0");
 
   if (title.length < 2 || title.length > 120) {
     return { ok: false, error: "Informe um título entre 2 e 120 caracteres." };
@@ -87,9 +85,6 @@ export function parseGiftForm(formData: FormData): GiftFormResult {
   if (!(["DISPONIVEL", "RESERVADO", "CONCLUIDO", "OCULTO"] as string[]).includes(status)) {
     return { ok: false, error: "Status inválido." };
   }
-  if (!Number.isSafeInteger(sortOrder) || sortOrder < -10_000 || sortOrder > 10_000) {
-    return { ok: false, error: "A ordem deve ser um número inteiro." };
-  }
 
   const gift: GiftWrite = {
     title,
@@ -97,7 +92,6 @@ export function parseGiftForm(formData: FormData): GiftFormResult {
     type,
     status,
     category: optionalText(formData, "category", 60),
-    sort_order: sortOrder,
     external_url: null,
     price_cents: null,
     total_cents: null,

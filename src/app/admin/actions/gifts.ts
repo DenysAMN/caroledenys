@@ -10,6 +10,7 @@ import {
   validateGiftImageMetadata,
 } from "@/lib/gift-validation";
 import { createAdminClient } from "@/lib/supabaseAdmin";
+import { giftOrderError, nextGiftSortOrder, parseGiftOrder } from "@/lib/gift-order";
 
 export type GiftActionState = { error: string | null };
 
@@ -64,9 +65,16 @@ export async function criarPresente(
   if (!parsed.ok) return { error: parsed.error };
 
   const admin = createAdminClient();
+  // Presente novo entra no fim da ordem definida em "Ordenar presentes".
+  const { data: last } = await admin
+    .from("gifts")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const sortOrder = nextGiftSortOrder((last ?? []).map(row => row.sort_order));
   const { data: created, error } = await admin
     .from("gifts")
-    .insert(parsed.gift)
+    .insert({ ...parsed.gift, sort_order: sortOrder })
     .select("id")
     .single();
   if (error || !created) return { error: error?.message ?? "Não foi possível criar." };
@@ -155,4 +163,19 @@ export async function excluirPresente(giftId: string) {
   if (oldPath) await admin.storage.from(GIFT_IMAGE_BUCKET).remove([oldPath]);
   revalidateCatalog(giftId);
   return { ok: true, message: "Presente excluído." };
+}
+
+export type GiftOrderResult = { ok: boolean; message: string };
+
+/** Grava a ordem de todos os presentes. `expected` é a ordem que a tela leu (proteção contra outra aba). */
+export async function reordenarPresentes(ids: string[], expected: string[]): Promise<GiftOrderResult> {
+  await requireAdmin();
+  const parsed = parseGiftOrder(ids, expected);
+  if (!parsed) return { ok: false, message: "Ordem inválida. Atualize a página e tente de novo." };
+  const { error } = await createAdminClient().rpc("admin_reorder_gifts", { p_ids: parsed.ids, p_expected: parsed.expected });
+  if (error) return { ok: false, message: giftOrderError(error) };
+  revalidatePath("/");
+  revalidatePath("/presentes");
+  revalidatePath("/admin/presentes");
+  return { ok: true, message: "Ordem salva. O site já mostra a lista nesta ordem." };
 }
