@@ -37,7 +37,7 @@ Especificação completa: **`ESPECIFICACAO.md`** (leia antes de codar qualquer c
 - `COTAS` — presente caro dividido em N cotas, pago por PIX
 - `LIVRE` — valor aberto, pago por PIX
 
-**PIX:** chave estática, confirmação **manual** pelo painel (convidado envia comprovante).
+**PIX:** chave estática, confirmação **manual** pelo painel. O convidado pode enviar comprovante, mas não é obrigatório: o admin também confirma o PIX que viu no extrato, sem comprovante (decisão do Denys, 01/12/2026).
 Preparado para migrar pra PSP com webhook depois.
 
 ---
@@ -48,7 +48,10 @@ Preparado para migrar pra PSP com webhook depois.
 2. **Reserva de cota/link SEMPRE via função atômica no Postgres.** Nunca `SELECT` → checar → `UPDATE` no app.
 3. **`guests` e `claims` nunca são lidos pelo navegador.** Só Server Action com `service_role`. Essa key nunca sai do servidor.
 4. **RLS ligado em toda tabela, desde a migração.**
-5. **Confirmação de pagamento é UMA função:** `confirmarPagamento(claimId)`. Hoje: botão do admin. Amanhã: webhook. Não espalhe.
+5. **Confirmação de pagamento tem DOIS caminhos, e só esses dois:**
+   - `confirmarPagamento(claimId)` → RPC `confirm_payment`: fila de comprovantes (EM_ANALISE → PAGO). É o caminho que o webhook do PSP vai usar no futuro.
+   - `manageReservation(id, "CONFIRM_PIX", motivo)` → RPC `admin_manage_reservation`: o admin confirma o PIX visto no extrato, sem comprovante (AGUARDANDO_PAGAMENTO, EM_ANALISE ou EXPIRADO → PAGO; COTAS expiradas só se ainda couberem). Grava motivo e histórico em `admin_activity`. Pedido do Denys em 01/12/2026: "confirmar o PIX das pessoas eu mesmo, sem a pessoa ter que colocar comprovante".
+   Não crie um terceiro caminho até PAGO. Mudança em um dos dois exige conferir o outro.
 6. **Mobile-first.** A maioria abre no navegador do WhatsApp, no 4G.
 7. **Nenhum telefone de convidado pode vazar** em API pública, no mural, em lugar nenhum.
 8. **Sem escrita pública anônima.** Mural só mostra o que foi aprovado no painel.
