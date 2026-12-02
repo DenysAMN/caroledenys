@@ -21,7 +21,7 @@ export default function GiftList({ gifts }: { gifts: Gift[] }) {
     </section>
     {available.length > 0 && <div className="gift-grid">{available.map(gift=><GiftCard key={gift.id} gift={gift} />)}</div>}
     {taken.length > 0 && <section aria-label="Presentes já reservados">
-      <p className="gift-taken-head">Já reservados ({taken.length})</p>
+      <h3 className="gift-taken-head">Já reservados ({taken.length})</h3>
       <div className="gift-grid gift-grid-taken">{taken.map(gift=><GiftCard key={gift.id} gift={gift} />)}</div>
     </section>}
     {!shown.length && <div className="gift-list-empty"><h3>Nenhum presente nesta seleção</h3><p>Tente outra categoria, mude a busca ou veja a lista completa.</p><button type="button" className="btn btn-ghost" onClick={reset}>Ver todos os presentes</button></div>}

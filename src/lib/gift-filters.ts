@@ -9,7 +9,7 @@ export function giftAvailable(gift: AvailabilityGift) {
 export function giftHasReservation(gift: AvailabilityGift) {
   return gift.status !== "OCULTO" && (gift.status === "RESERVADO" || gift.status === "CONCLUIDO" || gift.type === "COTAS" && gift.shares_taken > 0);
 }
-/** Lista pública: quem ainda pode ser presenteado vem primeiro; reservados e cotas cheias vão para o fim. A ordem de cada grupo fica igual. */
+/** Lista pública: quem ainda pode ser presenteado vem primeiro; reservados e cotas cheias vão para o fim. A ordem de cada grupo é a do painel (sort_order). */
 export function splitGiftsByAvailability<T extends AvailabilityGift>(gifts: T[]) {
   const available: T[] = [];
   const taken: T[] = [];
