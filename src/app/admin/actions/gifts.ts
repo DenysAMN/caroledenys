@@ -10,6 +10,7 @@ import {
   validateGiftImageMetadata,
 } from "@/lib/gift-validation";
 import { createAdminClient } from "@/lib/supabaseAdmin";
+import { giftOrderError, parseGiftOrder } from "@/lib/gift-order";
 
 export type GiftActionState = { error: string | null };
 
@@ -155,4 +156,19 @@ export async function excluirPresente(giftId: string) {
   if (oldPath) await admin.storage.from(GIFT_IMAGE_BUCKET).remove([oldPath]);
   revalidateCatalog(giftId);
   return { ok: true, message: "Presente excluído." };
+}
+
+export type GiftOrderResult = { ok: boolean; message: string };
+
+/** Grava a ordem de todos os presentes. `expected` é a ordem que a tela leu (proteção contra outra aba). */
+export async function reordenarPresentes(ids: string[], expected: string[]): Promise<GiftOrderResult> {
+  await requireAdmin();
+  const parsed = parseGiftOrder(ids, expected);
+  if (!parsed) return { ok: false, message: "Ordem inválida. Atualize a página e tente de novo." };
+  const { error } = await createAdminClient().rpc("admin_reorder_gifts", { p_ids: parsed.ids, p_expected: parsed.expected });
+  if (error) return { ok: false, message: giftOrderError(error) };
+  revalidatePath("/");
+  revalidatePath("/presentes");
+  revalidatePath("/admin/presentes");
+  return { ok: true, message: "Ordem salva. O site já mostra a lista nesta ordem." };
 }

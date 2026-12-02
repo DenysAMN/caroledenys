@@ -72,13 +72,33 @@ npx supabase db push # aplica migrações
 
 ## Estado atual
 
+**Atualização de 01/12/2026 — ordenar presentes arrastando no painel:** em
+`/admin/presentes`, botão “Ordenar presentes” abre a lista completa (inclui
+ocultos e reservados, sem filtro), com alça ⠿ para arrastar (mouse, toque e
+teclado, `@dnd-kit` como nas fotos), setas subir/descer e “Salvar ordem”
+(também Desfazer e aviso ao sair sem salvar). Grava `gifts.sort_order` de 10 em
+10 pela RPC `admin_reorder_gifts(p_ids, p_expected)`: recebe a ordem nova e a
+ordem que a tela leu; se o banco mudou desde a leitura (outra aba, presente
+novo ou editado) recusa com `ORDEM_ALTERADA` e nada muda. Regras puras em
+`src/lib/gift-order.ts`; ação `reordenarPresentes` em
+`src/app/admin/actions/gifts.ts`. Na lista pública os reservados seguem no fim,
+cada grupo nesta ordem. Pedido do Denys: “deixe livre para reordenar no menu de
+admin, assim como faço com as fotos”. Migração
+`20261202000000_gift_reorder.sql` (aditiva, idempotente, só cria funções).
+**Aplicar no Supabase antes do deploy**; sem ela o botão não aparece e a página
+mostra o aviso com o link do arquivo. `vitest.config.ts` novo só traz o alias
+`@/` para testes de componente. Validação: 235 testes (migração em PGlite),
+lint e build. Ainda não testado com login real no navegador.
+Próximo: aplicar a migração, abrir `/admin/presentes`, pôr “Um presente para
+nós” no topo e conferir `/presentes`.
+
 **Atualização de 01/12/2026 — lista pública de presentes:** em `/presentes`,
 os disponíveis vêm primeiro e os reservados e cotas cheias vão para o fim, sob
 “Já reservados (N)”, esmaecidos (opacidade .62, cinza) e normais no toque ou no
 mouse (`splitGiftsByAvailability` em `src/lib/gift-filters.ts`, mesma regra de
 `giftAvailable`). Dentro de cada grupo vale a ordem do painel (`sort_order`).
 Pedido do Denys: “coloque os presentes reservados por ultimo meio escondidos”.
-Próximo: reordenar presentes arrastando no painel, como as fotos.
+Reordenar arrastando: ver a atualização acima.
 
 **Atualização de 01/12/2026 — PIX confirmado pelo painel e valor livre a partir
 de R$ 10:** botão “Confirmar PIX recebido” para COTAS/LIVRE em aguardando
