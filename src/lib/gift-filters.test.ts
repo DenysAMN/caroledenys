@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminGiftMatches, adminGiftReceived, filterAdminCatalog, giftAvailable, giftHasReservation, type AdminCatalogGift } from "./gift-filters";
+import { adminGiftMatches, adminGiftReceived, filterAdminCatalog, giftAvailable, giftHasReservation, splitGiftsByAvailability, type AdminCatalogGift } from "./gift-filters";
 const gift = (patch: Partial<AdminCatalogGift> = {}): AdminCatalogGift => ({id:"a", title:"Panela de pressão",image_url:null,type:"LINK",status:"DISPONIVEL",category:"Cozinha",sort_order:0,price_cents:10000,min_cents:null,shares_taken:0,total_shares:null,reservedBy:[],paidShares:0,hasReceived:false,hasReservations:false,hasPending:false,...patch});
 describe("quick gift filters",()=>{
  it("excludes already reserved store gifts from available gifts",()=>{
@@ -33,5 +33,20 @@ describe("quick gift filters",()=>{
   expect(filterAdminCatalog(items,"ALL","pressao")).toHaveLength(1);
   expect(filterAdminCatalog(items,"ALL","", "LIVRE")).toHaveLength(1);
   expect(filterAdminCatalog(items,"ALL","", "ALL","Unknown")).toEqual([]);
+ });
+});
+describe("public gift order",()=>{
+ it("moves unavailable gifts to the end and keeps the original order inside each group",()=>{
+  const items=[
+   gift({id:"link-reservado",status:"RESERVADO"}),
+   gift({id:"link-livre"}),
+   gift({id:"cotas-cheias",type:"COTAS",status:"CONCLUIDO",shares_taken:10,total_shares:10}),
+   gift({id:"cotas-parciais",type:"COTAS",shares_taken:3,total_shares:10}),
+   gift({id:"valor-livre",type:"LIVRE"}),
+   gift({id:"link-presenteado",status:"CONCLUIDO"}),
+  ];
+  const {available,taken}=splitGiftsByAvailability(items);
+  expect(available.map(item=>item.id)).toEqual(["link-livre","cotas-parciais","valor-livre"]);
+  expect(taken.map(item=>item.id)).toEqual(["link-reservado","cotas-cheias","link-presenteado"]);
  });
 });

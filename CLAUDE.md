@@ -72,6 +72,14 @@ npx supabase db push # aplica migrações
 
 ## Estado atual
 
+**Atualização de 01/12/2026 — lista pública de presentes:** em `/presentes`,
+os disponíveis vêm primeiro e os reservados e cotas cheias vão para o fim, sob
+“Já reservados (N)”, esmaecidos (opacidade .62, cinza) e normais no toque ou no
+mouse (`splitGiftsByAvailability` em `src/lib/gift-filters.ts`, mesma regra de
+`giftAvailable`). Dentro de cada grupo vale a ordem do painel (`sort_order`).
+Pedido do Denys: “coloque os presentes reservados por ultimo meio escondidos”.
+Próximo: reordenar presentes arrastando no painel, como as fotos.
+
 **Atualização de 01/12/2026 — PIX confirmado pelo painel e valor livre a partir
 de R$ 10:** botão “Confirmar PIX recebido” para COTAS/LIVRE em aguardando
 pagamento, em análise ou expirado, sem exigir comprovante do convidado. Motivo
@@ -85,9 +93,9 @@ mínimo. Migração `20261201000000_admin_confirm_pix.sql` (aditiva): recria
 muda `gifts.min_cents` LIVRE para 1000. **Aplicar no Supabase antes do deploy**;
 sem ela o botão não aparece e o painel mostra o aviso. Nota: `confirm_payment`
 (fila com comprovante) segue igual; CONFIRM_PIX é um segundo caminho, só do
-admin. Validação: 219 testes (migração em PGlite), lint e build. Migração não
-aplicada em produção; telas não abertas em sessão autenticada. Branch local
-`claude/pix-manual-valor-livre`, sem push.
+admin. Validação: 219 testes (migração em PGlite), lint e build. Publicado em
+01/12/2026 (PR #11): migração aplicada e conferida em produção; `/admin` mostra
+a seção com os pedidos aguardando PIX.
 
 **Atualização de 08/11/2026 — Lua de mel no painel:** nova página
 `/admin/lua-de-mel` (“Lua de mel” no menu), só para admin (`requireAdmin`).
