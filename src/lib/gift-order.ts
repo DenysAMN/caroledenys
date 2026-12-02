@@ -4,6 +4,11 @@ import { isUuid } from "./guest-area-rules";
 export const GIFT_REORDER_MIGRATION = "20261202000000_gift_reorder.sql";
 const MAX_GIFTS = 1000;
 
+/** Presente novo entra no fim da ordem do painel (maior + 10; 10 se não houver nenhum positivo). */
+export function nextGiftSortOrder(existing: number[]): number {
+  return Math.max(0, ...existing.filter(Number.isSafeInteger)) + 10;
+}
+
 /** Põe `activeId` na posição de `overId` e desloca os do meio (como arrastar). */
 export function moveGiftId(ids: string[], activeId: string, overId: string): string[] {
   const from = ids.indexOf(activeId);

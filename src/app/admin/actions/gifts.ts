@@ -10,7 +10,7 @@ import {
   validateGiftImageMetadata,
 } from "@/lib/gift-validation";
 import { createAdminClient } from "@/lib/supabaseAdmin";
-import { giftOrderError, parseGiftOrder } from "@/lib/gift-order";
+import { giftOrderError, nextGiftSortOrder, parseGiftOrder } from "@/lib/gift-order";
 
 export type GiftActionState = { error: string | null };
 
@@ -65,9 +65,16 @@ export async function criarPresente(
   if (!parsed.ok) return { error: parsed.error };
 
   const admin = createAdminClient();
+  // Presente novo entra no fim da ordem definida em "Ordenar presentes".
+  const { data: last } = await admin
+    .from("gifts")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  const sortOrder = nextGiftSortOrder((last ?? []).map(row => row.sort_order));
   const { data: created, error } = await admin
     .from("gifts")
-    .insert(parsed.gift)
+    .insert({ ...parsed.gift, sort_order: sortOrder })
     .select("id")
     .single();
   if (error || !created) return { error: error?.message ?? "Não foi possível criar." };

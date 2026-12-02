@@ -56,3 +56,12 @@ describe("validação da ordem no servidor", () => {
     expect(giftOrderError({ message: "boom" })).toContain("Tente novamente");
   });
 });
+
+describe("nextGiftSortOrder", () => {
+  it("puts a new gift after the last one, even when the list is empty or has negative orders", async () => {
+    const { nextGiftSortOrder } = await import("./gift-order");
+    expect(nextGiftSortOrder([10, 30, 20])).toBe(40);
+    expect(nextGiftSortOrder([])).toBe(10);
+    expect(nextGiftSortOrder([-50, -20])).toBe(10);
+  });
+});

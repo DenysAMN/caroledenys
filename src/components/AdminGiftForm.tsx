@@ -37,10 +37,10 @@ export default function AdminGiftForm({ gift }: { gift?: Gift }) {
             <span>Categoria</span>
             <input name="category" defaultValue={gift?.category ?? ""} maxLength={60} placeholder="Casa, Cozinha…" />
           </label>
-          <label className="field">
+          <p className="field">
             <span>Ordem</span>
-            <input name="sort_order" type="number" step="1" defaultValue={gift?.sort_order ?? 0} required />
-          </label>
+            <small>Presente novo entra no fim. Para mudar a ordem, use “Ordenar presentes” na lista.</small>
+          </p>
         </div>
       </section>
 

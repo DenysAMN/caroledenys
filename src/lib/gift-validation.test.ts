@@ -85,3 +85,14 @@ describe("validateGiftImageMetadata", () => {
     expect(validateGiftImageMetadata("image/jpeg", 4_000_001).ok).toBe(false);
   });
 });
+
+describe("parseGiftForm e a ordem", () => {
+  it("ignora sort_order do formulário: a ordem só muda em Ordenar presentes", () => {
+    const form = baseForm("LINK");
+    form.set("external_url", "https://loja.example/presente");
+    form.set("price_reais", "450,00");
+    const result = parseGiftForm(form);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect("sort_order" in result.gift).toBe(false);
+  });
+});
