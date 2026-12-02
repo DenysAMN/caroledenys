@@ -54,12 +54,16 @@ describe("parseGiftForm", () => {
     expect(result.ok && result.gift.total_cents).toBe(240000);
   });
 
-  it("valida contribuição LIVRE", () => {
-    const form = baseForm("LIVRE");
-    form.set("min_reais", "20,00");
+  it("valida contribuição LIVRE sem pedir mínimo e grava o mínimo fixo de R$ 10", () => {
+    const result = parseGiftForm(baseForm("LIVRE"));
+    expect(result).toMatchObject({ ok: true, gift: { type: "LIVRE", min_cents: 1000 } });
+  });
 
+  it("ignora mínimo antigo enviado no formulário LIVRE", () => {
+    const form = baseForm("LIVRE");
+    form.set("min_reais", "150,00");
     const result = parseGiftForm(form);
-    expect(result.ok && result.gift.min_cents).toBe(2000);
+    expect(result.ok && result.gift.min_cents).toBe(1000);
   });
 
   it("rejeita LINK sem URL", () => {

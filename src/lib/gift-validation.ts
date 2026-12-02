@@ -1,4 +1,5 @@
 import type { GiftStatus, GiftType } from "@/lib/types";
+import { MIN_LIVRE_CENTS } from "./livre-amount";
 
 const MAX_MONEY_CENTS = 100_000_000;
 const MAX_IMAGE_BYTES = 4_000_000;
@@ -136,9 +137,8 @@ export function parseGiftForm(formData: FormData): GiftFormResult {
   }
 
   if (type === "LIVRE") {
-    const minCents = parseBRLToCents(text(formData, "min_reais"));
-    if (minCents === null) return { ok: false, error: "Informe o valor mínimo." };
-    gift.min_cents = minCents;
+    // Mínimo fixo de R$ 10 para todo valor livre; o formulário não pede mais.
+    gift.min_cents = MIN_LIVRE_CENTS;
   }
 
   return { ok: true, gift };

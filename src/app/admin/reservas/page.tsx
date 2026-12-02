@@ -1,7 +1,8 @@
 import Link from "next/link";
 import AdminManagementNotice from "@/components/AdminManagementNotice";
 import AdminReservationActions from "@/components/AdminReservationActions";
-import { adminManagementReady } from "@/lib/admin-management";
+import AdminConfirmPixNotice from "@/components/AdminConfirmPixNotice";
+import { adminConfirmPixReady, adminManagementReady } from "@/lib/admin-management";
 import { ACTIVE_RESERVATION_STATUSES, RESERVATION_STATUSES } from "@/lib/admin-management-rules";
 import { filterAdminReservations, getAdminReservations } from "@/lib/admin-reservations";
 import { formatBRL } from "@/lib/format";
@@ -11,15 +12,16 @@ export const dynamic = "force-dynamic";
 const dates = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export default async function AdminReservationsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; type?: string }> }) {
-  const [params, { reservations, total }, ready] = await Promise.all([searchParams, getAdminReservations(), adminManagementReady()]);
+  const [params, { reservations, total }, ready, confirmPix] = await Promise.all([searchParams, getAdminReservations(), adminManagementReady(), adminConfirmPixReady()]);
   const q = typeof params.q === "string" ? params.q.slice(0, 200) : "";
   const status = ["ALL", "ACTIVE", ...RESERVATION_STATUSES].includes(params.status ?? "") ? params.status! : "ACTIVE";
   const type = ["ALL", "LINK", "COTAS", "LIVRE"].includes(params.type ?? "") ? params.type! : "ALL";
   const rows = filterAdminReservations(reservations, q, status, type);
   const exportQuery = new URLSearchParams({ q, status, type });
   return <main className="admin-page">
-    <header className="admin-page-head"><div><p className="eyebrow">Controle dos presentes</p><h1>Reservas</h1></div><p>Cancele com motivo, confirme recebimentos e consulte o histórico.</p></header>
+    <header className="admin-page-head"><div><p className="eyebrow">Controle dos presentes</p><h1>Reservas</h1></div><p>Cancele com motivo, confirme recebimentos e PIX conferidos no extrato, e consulte o histórico.</p></header>
     {!ready && <AdminManagementNotice />}
+    {ready && !confirmPix && <AdminConfirmPixNotice />}
     <section className="admin-metrics" aria-label="Resumo das reservas carregadas">
       <article><span>Ativas</span><strong>{reservations.filter(row => ACTIVE_RESERVATION_STATUSES.includes(row.status)).length}</strong></article>
       <article><span>Canceladas ou expiradas</span><strong>{reservations.filter(row => ["CANCELADO", "EXPIRADO"].includes(row.status)).length}</strong></article>
@@ -42,7 +44,7 @@ export default async function AdminReservationsPage({ searchParams }: { searchPa
           <p>Reservado em {dates.format(new Date(row.createdAt))}{row.expiresAt ? ` · Prazo: ${dates.format(new Date(row.expiresAt))}` : ""}</p>
           {contact && <a href={contact} className="text-link" target="_blank" rel="noopener noreferrer">Contatar pelo WhatsApp ↗</a>}
           {row.status === "EM_ANALISE" && <p><Link href="/admin">Conferir comprovante na fila de pagamentos →</Link></p>}
-          <AdminReservationActions id={row.id} type={row.type} status={row.status} enabled={ready} />
+          <AdminReservationActions id={row.id} type={row.type} status={row.status} enabled={ready} confirmPix={confirmPix} />
         </article>;
       })}
       {rows.length === 0 && <p>Nenhuma reserva encontrada com estes filtros.</p>}

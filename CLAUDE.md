@@ -69,6 +69,23 @@ npx supabase db push # aplica migrações
 
 ## Estado atual
 
+**Atualização de 01/12/2026 — PIX confirmado pelo painel e valor livre a partir
+de R$ 10:** botão “Confirmar PIX recebido” para COTAS/LIVRE em aguardando
+pagamento, em análise ou expirado, sem exigir comprovante do convidado. Motivo
+obrigatório, já preenchido com “PIX conferido no extrato”; grava em
+`admin_activity`. Pedido expirado de COTAS só volta se as cotas ainda couberem
+(senão `COTAS_INDISPONIVEIS`). `/admin` ganhou a seção “Aguardando PIX, sem
+comprovante” com valor, nome e o botão. Valor livre: mínimo fixo
+`MIN_LIVRE_CENTS = 1000` (`src/lib/livre-amount.ts`); o formulário não pede mais
+mínimo. Migração `20261201000000_admin_confirm_pix.sql` (aditiva): recria
+`admin_manage_reservation` com `CONFIRM_PIX`, cria `admin_confirm_pix_ready` e
+muda `gifts.min_cents` LIVRE para 1000. **Aplicar no Supabase antes do deploy**;
+sem ela o botão não aparece e o painel mostra o aviso. Nota: `confirm_payment`
+(fila com comprovante) segue igual; CONFIRM_PIX é um segundo caminho, só do
+admin. Validação: 219 testes (migração em PGlite), lint e build. Migração não
+aplicada em produção; telas não abertas em sessão autenticada. Branch local
+`claude/pix-manual-valor-livre`, sem push.
+
 **Atualização de 08/11/2026 — Lua de mel no painel:** nova página
 `/admin/lua-de-mel` (“Lua de mel” no menu), só para admin (`requireAdmin`).
 Planejador editável no lugar, mobile-first: resumo e “Já resolvido”, mapa

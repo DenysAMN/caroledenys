@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { formatBRLShort } from "@/lib/format";
+import { MIN_LIVRE_CENTS } from "@/lib/livre-amount";
 import { ADMIN_GIFT_FILTERS, adminGiftMatches, adminGiftReceived, filterAdminCatalog, giftAvailable, type AdminCatalogGift, type AdminGiftFilter } from "@/lib/gift-filters";
 
 export default function AdminGiftCatalog({ gifts }: { gifts: AdminCatalogGift[] }) {
@@ -36,7 +37,7 @@ export default function AdminGiftCatalog({ gifts }: { gifts: AdminCatalogGift[] 
           {gift.type === "COTAS" && <small>{gift.shares_taken}/{gift.total_shares ?? 0} cotas comprometidas · {Math.max(0,(gift.total_shares ?? 0)-gift.shares_taken)} disponíveis · {gift.paidShares} pagas</small>}
           {gift.reservedBy.length > 0 && <small>Reservado por: {gift.reservedBy.join(", ")}</small>}
         </div>
-        <span className="admin-catalog-price">{gift.type === "LINK" ? gift.price_cents ? formatBRLShort(gift.price_cents) : "Sem preço" : gift.type === "LIVRE" ? `A partir de ${formatBRLShort(gift.min_cents ?? 2000)}` : `${Math.max(0,(gift.total_shares ?? 0)-gift.shares_taken)} cotas restantes`}</span>
+        <span className="admin-catalog-price">{gift.type === "LINK" ? gift.price_cents ? formatBRLShort(gift.price_cents) : "Sem preço" : gift.type === "LIVRE" ? `A partir de ${formatBRLShort(MIN_LIVRE_CENTS)}` : `${Math.max(0,(gift.total_shares ?? 0)-gift.shares_taken)} cotas restantes`}</span>
         <span className="admin-gift-edit">Abrir →</span>
       </Link>;
     })}</div>

@@ -1,5 +1,10 @@
 import Link from "next/link";
+import AdminConfirmPixNotice from "@/components/AdminConfirmPixNotice";
 import AdminQueue from "@/components/AdminQueue";
+import AdminReservationActions from "@/components/AdminReservationActions";
+import { adminConfirmPixReady, adminManagementReady } from "@/lib/admin-management";
+import { awaitingPixReservations } from "@/lib/admin-management-rules";
+import { getAdminReservations } from "@/lib/admin-reservations";
 import { getAdminOverview } from "@/lib/admin-overview";
 import { filterOverview, type OverviewFilters } from "@/lib/admin-overview-rules";
 import { getPendingPayments } from "@/lib/admin-payments";
@@ -7,13 +12,17 @@ import { formatBRL } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 const percentages = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const dates = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const pct = (value: number | null) => value === null ? "Sem meta definida" : `${percentages.format(value)}%`;
 type Params = { [key: string]: string | string[] | undefined };
 const text = (params: Params, key: string, fallback = "") => typeof params[key] === "string" ? params[key].slice(0,200) : fallback;
 const choice = (params: Params, key: string, values: string[], fallback: string) => values.includes(text(params,key)) ? text(params,key) : fallback;
 
 export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const [overview, payments, params] = await Promise.all([getAdminOverview(), getPendingPayments(), searchParams]);
+  const [overview, payments, params, reservationData, ready, confirmPix] = await Promise.all([getAdminOverview(), getPendingPayments(), searchParams,
+    getAdminReservations().catch(() => null), adminManagementReady().catch(() => false), adminConfirmPixReady()]);
+  // Lista auxiliar: se falhar, o resumo continua e a seção mostra o link para Reservas.
+  const awaiting = reservationData ? awaitingPixReservations(reservationData.reservations) : null;
   const categories = [...new Set(overview.rows.map(row => row.category))].sort((a,b) => a.localeCompare(b,"pt-BR"));
   const filters: OverviewFilters = { q: text(params,"q"), state: choice(params,"state",["ALL","RESERVED","AVAILABLE","COMPLETE","REVIEW","MISSING","HIDDEN"],"ALL"),
     type: choice(params,"type",["ALL","LINK","COTAS","LIVRE"],"ALL"), category: choice(params,"category",["ALL",...categories],"ALL"),
@@ -32,6 +41,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     <header className="admin-page-head"><div><p className="eyebrow">Visão dos noivos</p><h1>Conferência</h1></div><p>Atualizado em {updated}<br /><Link href="/admin">Atualizar resumo ↻</Link></p></header>
     <nav className="admin-overview-shortcuts" aria-label="Atalhos do resumo">
       <a className="btn" href="#conferencia">Conferir {overview.reviewCount} comprovante(s)</a>
+      <a className="btn" href="#aguardando-pix">Aguardando PIX: {awaiting?.length ?? "?"} sem comprovante</a>
       <a className="btn btn-ghost" href="#resumo-presentes">Ver todos os presentes</a>
       <Link className="text-link" href="/admin/reservas">Gerenciar reservas →</Link>
     </nav>
@@ -73,6 +83,20 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <Link className="text-link" href={`/admin/presentes/${row.id}`}>Abrir detalhes e reservas →</Link>
       </article>)}</div>
       {rows.length === 0 && <div className="admin-empty"><h3>Nenhum presente nesta seleção</h3><p>Altere os filtros ou limpe a busca.</p></div>}
+    </section>
+    <section id="aguardando-pix" className="admin-overview-section">
+      <header className="admin-section-head"><p className="eyebrow">PIX sem comprovante</p><h2>Aguardando PIX, sem comprovante</h2><p>Pedidos de cotas e valor livre em que o convidado ainda não enviou comprovante. Se o PIX já caiu no extrato, confirme aqui.</p></header>
+      {ready && !confirmPix && <AdminConfirmPixNotice />}
+      {awaiting === null ? <p role="status">Não foi possível carregar a lista agora. <Link href="/admin/reservas?status=AGUARDANDO_PAGAMENTO">Abrir reservas aguardando pagamento →</Link></p>
+        : awaiting.length === 0 ? <p>Nenhum pedido aguardando PIX.</p>
+        : <>
+          <p className="admin-results">{awaiting.length} pedido(s) · {formatBRL(awaiting.reduce((sum,row) => sum+(row.amountCents ?? 0),0))} aguardando. <Link href="/admin/reservas?status=AGUARDANDO_PAGAMENTO">Ver em Reservas →</Link></p>
+          <div className="admin-reservations">{awaiting.map(row => <article key={row.id}>
+            <div className="admin-reservation-head"><div><h3>{row.name}</h3><p><Link href={`/admin/presentes/${row.giftId}`}>{row.title}</Link> · {row.type === "COTAS" ? `${row.shares ?? 0} cota(s)` : "Valor livre"}</p></div><strong>{row.amountCents != null ? formatBRL(row.amountCents) : "Sem valor"}</strong></div>
+            <p>Pedido em {dates.format(new Date(row.createdAt))}{row.expiresAt ? ` · Prazo: ${dates.format(new Date(row.expiresAt))}` : ""}</p>
+            <AdminReservationActions id={row.id} type={row.type} status={row.status} enabled={ready} confirmPix={confirmPix} />
+          </article>)}</div>
+        </>}
     </section>
     <section id="conferencia" className="admin-overview-section">
       <header className="admin-section-head"><p className="eyebrow">Pagamentos pendentes</p><h2>Comprovantes para conferir</h2><p>Confira o extrato bancário antes de confirmar. A aprovação continua sendo manual.</p></header>
